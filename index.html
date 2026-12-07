@@ -53,11 +53,11 @@ h2{font-size:1.15rem;margin:28px 0 10px}h2 small{color:var(--mut);font-weight:40
 .ops [data-v=vi][aria-pressed=true]{background:var(--vi)}.ops [data-v=no][aria-pressed=true]{background:var(--no)}.ops [data-v=an][aria-pressed=true]{background:var(--an);color:#171a2b}
 #borrar{margin-top:28px}
 .grid{grid-template-columns:1fr;gap:8px}
-.peli{display:grid;grid-template-columns:80px minmax(0,1fr) minmax(0,260px);align-items:center;gap:12px;padding:8px 12px;border-top-width:1px;border-left:5px solid var(--line)}
+.peli{display:grid;grid-template-columns:120px minmax(0,1fr) minmax(0,260px);align-items:center;gap:12px;padding:8px 12px;border-top-width:1px;border-left:5px solid var(--line)}
 .peli[data-e=vi]{border-left-color:var(--vi)}.peli[data-e=no]{border-left-color:var(--no)}.peli[data-e=an]{border-left-color:var(--an)}
 .ops{margin:0}
-@media(max-width:560px){.peli{grid-template-columns:80px minmax(0,1fr)}.peli .poster{grid-row:span 2}.ops{grid-column:2}}
-.poster{width:80px;font-size:2.4rem;background:var(--card);line-height:1.2;display:flex;align-items:center;justify-content:center;aspect-ratio:2/3;border:1px solid var(--line);border-radius:8px;overflow:hidden;cursor:pointer;color:var(--mut);text-align:center;position:relative}
+@media(max-width:560px){.peli{grid-template-columns:90px minmax(0,1fr)}.peli .poster{width:90px}.peli .poster{grid-row:span 2}.ops{grid-column:2}}
+.poster{width:120px;font-size:3.4rem;background:var(--card);line-height:1.2;display:flex;align-items:center;justify-content:center;aspect-ratio:2/3;border:1px solid var(--line);border-radius:8px;overflow:hidden;cursor:pointer;color:var(--mut);text-align:center;position:relative}
 .poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .poster input{position:absolute;opacity:0;width:1px;height:1px}
 .poster:focus-within{outline:2px solid var(--an)}
@@ -120,7 +120,7 @@ document.addEventListener("change",ev=>{
  const input=ev.target,f=input.files&&input.files[0];if(!f)return;
  const card=input.closest(".peli"),url=URL.createObjectURL(f),img=new Image();
  img.onload=()=>{
-  const k=Math.min(1,180/img.width),cv=document.createElement("canvas");
+  const k=Math.min(1,300/img.width),cv=document.createElement("canvas");
   cv.width=img.width*k;cv.height=img.height*k;
   cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
   const data=cv.toDataURL("image/jpeg",.75);
@@ -153,7 +153,7 @@ async function buscarPoster(id,titulo,anio,serie,clave){
  return elegido?elegido.poster_path:null;
 }
 function ponerTMDB(card,ruta){
- if(ruta&&!posters[card.dataset.id])mostrar(card,"https://image.tmdb.org/t/p/w154"+ruta);
+ if(ruta&&!posters[card.dataset.id])mostrar(card,"https://image.tmdb.org/t/p/w342"+ruta);
 }
 async function cargarPosters(){
  const cards=[...document.querySelectorAll(".peli")];
