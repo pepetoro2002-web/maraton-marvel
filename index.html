@@ -26,7 +26,7 @@ h1{margin:0 0 4px;font-size:1.8rem}header p{margin:0;color:var(--mut)}
 </style>
 <header>
 <h1>Mi maratón Marvel</h1>
-<p>Marcá cada película o serie. Tocá el ícono para poner tu propia imagen. Si tocás de nuevo la opción elegida, se desmarca.</p>
+<p>Marcá cada película o serie. Tocá el ícono para poner tu propia imagen.</p>
 <div class="bar" aria-hidden="true"><i id="b-vi" style="background:var(--vi)"></i><i id="b-an" style="background:var(--an)"></i><i id="b-no" style="background:var(--no)"></i></div>
 <p id="resumen" aria-live="polite"></p>
 <p style="font-size:.85rem">Tus marcas se guardan en este navegador.</p>
@@ -57,6 +57,7 @@ h2{font-size:1.15rem;margin:28px 0 10px}h2 small{color:var(--mut);font-weight:40
 .peli[data-e=vi]{border-left-color:var(--vi)}.peli[data-e=no]{border-left-color:var(--no)}.peli[data-e=an]{border-left-color:var(--an)}
 .ops{margin:0}
 @media(max-width:560px){.peli{grid-template-columns:90px minmax(0,1fr)}.peli .poster{width:90px}.peli .poster{grid-row:span 2}.ops{grid-column:2}}
+select.ops{display:block;width:100%;font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--tx);cursor:pointer}
 .poster{width:120px;font-size:3.4rem;background:var(--card);line-height:1.2;display:flex;align-items:center;justify-content:center;aspect-ratio:2/3;border:1px solid var(--line);border-radius:8px;overflow:hidden;cursor:pointer;color:var(--mut);text-align:center;position:relative}
 .poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .poster input{position:absolute;opacity:0;width:1px;height:1px}
@@ -82,35 +83,40 @@ const sagas=[
 ["Sony Legacy", [["t1", "Spider-Man", 2002], ["t2", "Spider-Man 2", 2004], ["t3", "Spider-Man 3", 2007], ["a1", "The Amazing Spider-Man", 2012], ["a2", "The Amazing Spider-Man 2", 2014]]],
 ["Pre UCM", [["s1", "Agents of S.H.I.E.L.D.", "2013 · Serie"], ["s2", "Agent Carter", "2015 · Serie"], ["s3", "Daredevil (serie)", "2015 · Serie"], ["s4", "Jessica Jones", "2015 · Serie"], ["s5", "Luke Cage", "2016 · Serie"], ["s6", "Iron Fist", "2017 · Serie"], ["s7", "The Defenders", "2017 · Serie"], ["s8", "Inhumans", "2017 · Serie"], ["s9", "The Punisher", "2017 · Serie"], ["s10", "Runaways", "2017 · Serie"], ["s11", "Cloak & Dagger", "2018 · Serie"]]]];
 const iconos={"s1": "🛡️", "s2": "💼", "s3": "⚖️", "s4": "🔍", "s5": "💪", "s6": "👊", "s7": "🏙️", "s8": "🌙", "s9": "🎯", "s10": "🏃", "s11": "🌗", "m1": "🔧", "m2": "💥", "m3": "⚙️", "m4": "⚡", "m5": "🎖️", "m6": "🤝", "m7": "🔥", "m8": "🌑", "m9": "❄️", "m10": "🚀", "m11": "🤖", "m12": "🐜", "m13": "⚔️", "m14": "🔮", "m15": "🪐", "h1": "🏫", "m16": "🔨", "m17": "🐾", "m18": "💎", "m19": "🐝", "m20": "✨", "m21": "⏳", "h2": "✈️", "s12": "📺", "s13": "🪽", "s14": "⏰", "m22": "🕶️", "s15": "❓", "m23": "🐉", "m24": "🌌", "s16": "🏹", "h3": "🕸️", "s17": "🌙", "m25": "🌀", "s18": "💫", "m26": "🌩️", "s19": "🌱", "s20": "👩‍⚖️", "m27": "🌊", "m28": "🔬", "m29": "🎧", "s21": "👽", "m30": "🌟", "s22": "🔊", "m31": "🌮", "s23": "🧹", "m32": "🦅", "s24": "⚖️", "m33": "🌫️", "s25": "🦾", "m34": "4️⃣", "s26": "🗿", "s27": "🧟", "s28": "🎬", "h4": "🌅", "s29": "🧠", "m35": "🎭", "t1": "🕷️", "t2": "🐙", "t3": "🖤", "a1": "🦎", "a2": "🔋", "x1": "🧲", "f1": "😈", "x2": "🧬", "f2": "🗡️", "f3": "4️⃣", "x3": "🐦‍🔥", "f4": "🏄", "x4": "🐺", "x5": "♟️", "x6": "🗾", "x7": "⌛", "x8": "🌮", "x9": "🏛️", "f5": "🧪", "x10": "🤠", "x11": "🦄", "x12": "🔥", "x13": "🏚️"};
-const ops=[["vi","Visto"],["no","No visto"],["an","Pre"]];
+const ops=[["vi","Visto"],["no","No Visto"],["an","Anteriormente"]];
 const KEY="maraton-spidey";
 let estado={},filtro="todas",armado=false;
 try{estado=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 const $=id=>document.getElementById(id);
 const guardar=()=>{try{localStorage.setItem(KEY,JSON.stringify(estado))}catch(e){}};
-$("lista").innerHTML=sagas.map(([n,ps])=>`<section><h2>${n} <small data-n></small></h2><div class="grid">${ps.map(([id,t,a])=>`<article class="peli" data-id="${id}"><label class="poster"><span aria-hidden="true">${iconos[id]}</span><img alt="Póster de ${t}" hidden><input type="file" accept="image/*" aria-label="Cargar póster de ${t}"></label><div><h3>${t}</h3><small>${a}</small></div><div class="ops" role="group" aria-label="${t}">${ops.map(([v,l])=>`<button data-v="${v}">${l}</button>`).join("")}</div></article>`).join("")}</div></section>`).join("");
+$("lista").innerHTML=sagas.map(([n,ps])=>`<section><h2>${n} <small data-n></small></h2><div class="grid">${ps.map(([id,t,a])=>`<article class="peli" data-id="${id}"><label class="poster"><span aria-hidden="true">${iconos[id]}</span><img alt="Póster de ${t}" hidden><input type="file" accept="image/*" aria-label="Cargar póster de ${t}"></label><div><h3>${t}</h3><small>${a}</small></div><select class="ops" aria-label="Estado de ${t}"><option value="">Sin marcar</option>${ops.map(([v,l])=>`<option value="${v}">${l}</option>`).join("")}</select></article>`).join("")}</div></section>`).join("");
 $("filtros").innerHTML=[["todas","Todas"],...ops,["sin","Sin marcar"]].map(([v,l])=>`<button data-f="${v}">${l}</button>`).join("");
 function pintar(){
  const c={vi:0,no:0,an:0},cards=document.querySelectorAll(".peli");
  cards.forEach(p=>{const e=estado[p.dataset.id]||"sin";if(e in c)c[e]++;p.dataset.e=e;
   p.hidden=(filtro!=="todas"&&filtro!==e)||!p.querySelector("h3").textContent.toLowerCase().includes($("buscar").value.trim().toLowerCase());p.style.display=p.hidden?"none":"";
-  p.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===e))});
+  p.querySelector("select").value=e==="sin"?"":e});
  document.querySelectorAll("section").forEach(s=>{s.hidden=!s.querySelector(".peli:not([hidden])");s.querySelector("[data-n]").textContent=`· ${s.querySelectorAll(".peli[data-e=vi]").length}/${s.querySelectorAll(".peli").length} vistos`});
  document.querySelectorAll("[data-f]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===filtro));
  for(const k in c)$("b-"+k).style.width=c[k]/cards.length*100+"%";
- $("resumen").textContent=`Visto: ${c.vi} · Pre: ${c.an} · No visto: ${c.no} · Sin marcar: ${cards.length-c.vi-c.an-c.no}`;
+ $("resumen").textContent=`Visto: ${c.vi} · Anteriormente: ${c.an} · No Visto: ${c.no} · Sin marcar: ${cards.length-c.vi-c.an-c.no}`;
 }
 document.addEventListener("click",ev=>{
  const b=ev.target.closest("button");if(!b)return;
- if(!b.closest(".peli")&&!b.dataset.f&&b.id!=="borrar")return;
+ if(!b.dataset.f&&b.id!=="borrar")return;
  if(b.id==="borrar"){
   if(!armado){armado=true;b.textContent="Tocá otra vez para confirmar";return}
   const antes=Object.keys(estado);estado={};guardar();antes.forEach(id=>subir(id,null));
  }else if(b.dataset.f){filtro=b.dataset.f}
- else{const id=b.closest(".peli").dataset.id;if(estado[id]===b.dataset.v)delete estado[id];else estado[id]=b.dataset.v;guardar();subir(id,estado[id]?{e:estado[id]}:null)}
  armado=false;$("borrar").textContent="Borrar todas las marcas";pintar();
 });
 $("buscar").addEventListener("input",pintar);
+document.addEventListener("change",ev=>{
+ if(!ev.target.matches("select.ops"))return;
+ const id=ev.target.closest(".peli").dataset.id,v=ev.target.value;
+ if(v)estado[id]=v;else delete estado[id];
+ guardar();pintar();
+});
 pintar();
 const PK=id=>KEY+"-poster-"+id;
 function mostrar(card,src){const i=card.querySelector(".poster img");i.src=src;i.hidden=false;card.querySelector(".poster span").textContent=""}
