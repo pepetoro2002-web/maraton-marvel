@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mi maratón Marvel</title>
+<style>
+[hidden]{display:none!important}
+:root{--bg:#f4f5f9;--card:#fff;--tx:#171a2b;--mut:#5c6178;--line:#d9dce8;--vi:#17804a;--no:#c22f3a;--an:#f2c200}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1120;--card:#1a1d30;--tx:#eef0fa;--mut:#a2a7c0;--line:#2e334e;--vi:#2e9e63;--no:#d9505a;--an:#ffd43b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:24px 16px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--tx);padding:7px 12px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+h1{margin:0 0 4px;font-size:1.8rem}header p{margin:0;color:var(--mut)}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line);margin:16px 0 8px}
+.bar i{transition:width .3s}
+.filtros{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.filtros button[aria-pressed=true]{background:var(--tx);color:var(--bg)}
+</style>
+<header>
+<h1>Mi maratón Marvel</h1>
+<p>Marcá cada película o serie. Tocá el ícono para poner tu propia imagen. Si tocás de nuevo la opción elegida, se desmarca.</p>
+<div class="bar" aria-hidden="true"><i id="b-vi" style="background:var(--vi)"></i><i id="b-an" style="background:var(--an)"></i><i id="b-no" style="background:var(--no)"></i></div>
+<p id="resumen" aria-live="polite"></p>
+<p style="font-size:.85rem">Tus marcas se guardan en este navegador.</p>
+<form id="tmdb-form" hidden style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+<input id="tmdb-clave" type="password" autocomplete="off" placeholder="Clave de TMDB" aria-label="Clave de TMDB" style="flex:1;min-width:180px;padding:7px 12px;font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--tx)">
+<button>Cargar pósters</button>
+</form>
+<p id="tmdb-estado" aria-live="polite" style="font-size:.85rem"></p>
+<div class="filtros" id="filtros"></div>
+<input id="buscar" type="search" placeholder="Buscar película o serie..." aria-label="Buscar película o serie" style="width:100%;margin-top:10px;padding:9px 12px;font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--tx)">
+</header>
+<style>
+h2{font-size:1.15rem;margin:28px 0 10px}h2 small{color:var(--mut);font-weight:400}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.peli{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.peli[data-e=vi]{border-top-color:var(--vi)}.peli[data-e=no]{border-top-color:var(--no)}.peli[data-e=an]{border-top-color:var(--an)}
+.peli[data-e=vi]{background:color-mix(in srgb,var(--vi) 22%,var(--card));border-color:var(--vi)}
+.peli[data-e=no]{background:color-mix(in srgb,var(--no) 22%,var(--card));border-color:var(--no)}
+.peli[data-e=an]{background:color-mix(in srgb,var(--an) 22%,var(--card));border-color:var(--an)}
+.peli{transition:background .25s}
+.peli h3{margin:0;font-size:1rem}.peli small{color:var(--mut)}
+.ops{display:flex;gap:6px;margin-top:auto}.ops button{flex:1;padding:7px 4px;font-size:.85rem}
+.ops button[aria-pressed=true]{color:#fff;border-color:transparent}
+.ops [data-v=vi][aria-pressed=true]{background:var(--vi)}.ops [data-v=no][aria-pressed=true]{background:var(--no)}.ops [data-v=an][aria-pressed=true]{background:var(--an);color:#171a2b}
+#borrar{margin-top:28px}
+.grid{grid-template-columns:1fr;gap:8px}
+.peli{display:grid;grid-template-columns:48px minmax(0,1fr) minmax(0,260px);align-items:center;gap:12px;padding:8px 12px;border-top-width:1px;border-left:5px solid var(--line)}
+.peli[data-e=vi]{border-left-color:var(--vi)}.peli[data-e=no]{border-left-color:var(--no)}.peli[data-e=an]{border-left-color:var(--an)}
+.ops{margin:0}
+@media(max-width:560px){.peli{grid-template-columns:48px minmax(0,1fr)}.peli .poster{grid-row:span 2}.ops{grid-column:2}}
+.poster{width:48px;font-size:1.6rem;background:var(--card);line-height:1.2;display:flex;align-items:center;justify-content:center;aspect-ratio:2/3;border:1px solid var(--line);border-radius:8px;overflow:hidden;cursor:pointer;color:var(--mut);text-align:center;position:relative}
+.poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.poster input{position:absolute;opacity:0;width:1px;height:1px}
+.poster:focus-within{outline:2px solid var(--an)}
+</style>
+<div id="lista"></div>
+<button id="borrar">Borrar todas las marcas</button>
+<button type="button" id="tmdb-cambiar" hidden>Cambiar clave de TMDB</button>
+<footer style="margin-top:24px;font-size:.8rem;color:var(--mut)">
+<img src="tmdb-logo.svg" alt="TMDB" width="90" onerror="this.remove()">
+<p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+</footer>
+</main>
+<script>
+const sagas=[
+["UCM · Fase 1", [["m1", "Iron Man", 2008], ["m2", "The Incredible Hulk", 2008], ["m3", "Iron Man 2", 2010], ["m4", "Thor", 2011], ["m5", "Captain America: The First Avenger", 2011], ["m6", "The Avengers", 2012]]],
+["UCM · Fase 2", [["m7", "Iron Man 3", 2013], ["m8", "Thor: The Dark World", 2013], ["m9", "Captain America: The Winter Soldier", 2014], ["m10", "Guardians of the Galaxy", 2014], ["m11", "Avengers: Age of Ultron", 2015], ["m12", "Ant-Man", 2015]]],
+["UCM · Fase 3", [["m13", "Captain America: Civil War", 2016], ["m14", "Doctor Strange", 2016], ["m15", "Guardians of the Galaxy Vol. 2", 2017], ["h1", "Spider-Man: Homecoming", 2017], ["m16", "Thor: Ragnarok", 2017], ["m17", "Black Panther", 2018], ["m18", "Avengers: Infinity War", 2018], ["m19", "Ant-Man and the Wasp", 2018], ["m20", "Captain Marvel", 2019], ["m21", "Avengers: Endgame", 2019], ["h2", "Spider-Man: Far From Home", 2019]]],
+["UCM · Fase 4", [["s12", "WandaVision", "2021 · Serie"], ["s13", "The Falcon and the Winter Soldier", "2021 · Serie"], ["s14", "Loki", "2021 · Serie"], ["m22", "Black Widow", 2021], ["s15", "What If...?", "2021 · Serie"], ["m23", "Shang-Chi and the Legend of the Ten Rings", 2021], ["m24", "Eternals", 2021], ["s16", "Hawkeye", "2021 · Serie"], ["h3", "Spider-Man: No Way Home", 2021], ["s17", "Moon Knight", "2022 · Serie"], ["m25", "Doctor Strange in the Multiverse of Madness", 2022], ["s18", "Ms. Marvel", "2022 · Serie"], ["m26", "Thor: Love and Thunder", 2022], ["s19", "I Am Groot", "2022 · Serie"], ["s20", "She-Hulk: Attorney at Law", "2022 · Serie"], ["m27", "Black Panther: Wakanda Forever", 2022]]],
+["UCM · Fase 5", [["m28", "Ant-Man and the Wasp: Quantumania", 2023], ["m29", "Guardians of the Galaxy Vol. 3", 2023], ["s21", "Secret Invasion", "2023 · Serie"], ["m30", "The Marvels", 2023], ["s22", "Echo", "2024 · Serie"], ["m31", "Deadpool & Wolverine", 2024], ["s23", "Agatha All Along", "2024 · Serie"], ["m32", "Captain America: Brave New World", 2025], ["s24", "Daredevil: Born Again", "2025 · Serie"], ["m33", "Thunderbolts*", 2025], ["s25", "Ironheart", "2025 · Serie"]]],
+["UCM · Fase 6", [["m34", "The Fantastic Four: First Steps", 2025], ["s26", "Eyes of Wakanda", "2025 · Serie"], ["s27", "Marvel Zombies", "2025 · Serie"], ["s28", "Wonder Man", "2026 · Serie"], ["h4", "Spider-Man: Brand New Day", 2026], ["s29", "VisionQuest", "2026 · Serie"], ["m35", "Avengers: Doomsday", "Estrena el 18/12/2026"]]],
+["Fox Legacy", [["x1", "X-Men", 2000], ["f1", "Daredevil", 2003], ["x2", "X2: X-Men United", 2003], ["f2", "Elektra", 2005], ["f3", "Fantastic Four", 2005], ["x3", "X-Men: The Last Stand", 2006], ["f4", "Fantastic Four: Rise of the Silver Surfer", 2007], ["x4", "X-Men Origins: Wolverine", 2009], ["x5", "X-Men: First Class", 2011], ["x6", "The Wolverine", 2013], ["x7", "X-Men: Days of Future Past", 2014], ["x8", "Deadpool", 2016], ["x9", "X-Men: Apocalypse", 2016], ["f5", "Fantastic Four", 2015], ["x10", "Logan", 2017], ["x11", "Deadpool 2", 2018], ["x12", "Dark Phoenix", 2019], ["x13", "The New Mutants", 2020]]],
+["Sony Legacy", [["t1", "Spider-Man", 2002], ["t2", "Spider-Man 2", 2004], ["t3", "Spider-Man 3", 2007], ["a1", "The Amazing Spider-Man", 2012], ["a2", "The Amazing Spider-Man 2", 2014]]],
+["Pre UCM", [["s1", "Agents of S.H.I.E.L.D.", "2013 · Serie"], ["s2", "Agent Carter", "2015 · Serie"], ["s3", "Daredevil (serie)", "2015 · Serie"], ["s4", "Jessica Jones", "2015 · Serie"], ["s5", "Luke Cage", "2016 · Serie"], ["s6", "Iron Fist", "2017 · Serie"], ["s7", "The Defenders", "2017 · Serie"], ["s8", "Inhumans", "2017 · Serie"], ["s9", "The Punisher", "2017 · Serie"], ["s10", "Runaways", "2017 · Serie"], ["s11", "Cloak & Dagger", "2018 · Serie"]]]];
+const iconos={"s1": "🛡️", "s2": "💼", "s3": "⚖️", "s4": "🔍", "s5": "💪", "s6": "👊", "s7": "🏙️", "s8": "🌙", "s9": "🎯", "s10": "🏃", "s11": "🌗", "m1": "🔧", "m2": "💥", "m3": "⚙️", "m4": "⚡", "m5": "🎖️", "m6": "🤝", "m7": "🔥", "m8": "🌑", "m9": "❄️", "m10": "🚀", "m11": "🤖", "m12": "🐜", "m13": "⚔️", "m14": "🔮", "m15": "🪐", "h1": "🏫", "m16": "🔨", "m17": "🐾", "m18": "💎", "m19": "🐝", "m20": "✨", "m21": "⏳", "h2": "✈️", "s12": "📺", "s13": "🪽", "s14": "⏰", "m22": "🕶️", "s15": "❓", "m23": "🐉", "m24": "🌌", "s16": "🏹", "h3": "🕸️", "s17": "🌙", "m25": "🌀", "s18": "💫", "m26": "🌩️", "s19": "🌱", "s20": "👩‍⚖️", "m27": "🌊", "m28": "🔬", "m29": "🎧", "s21": "👽", "m30": "🌟", "s22": "🔊", "m31": "🌮", "s23": "🧹", "m32": "🦅", "s24": "⚖️", "m33": "🌫️", "s25": "🦾", "m34": "4️⃣", "s26": "🗿", "s27": "🧟", "s28": "🎬", "h4": "🌅", "s29": "🧠", "m35": "🎭", "t1": "🕷️", "t2": "🐙", "t3": "🖤", "a1": "🦎", "a2": "🔋", "x1": "🧲", "f1": "😈", "x2": "🧬", "f2": "🗡️", "f3": "4️⃣", "x3": "🐦‍🔥", "f4": "🏄", "x4": "🐺", "x5": "♟️", "x6": "🗾", "x7": "⌛", "x8": "🌮", "x9": "🏛️", "f5": "🧪", "x10": "🤠", "x11": "🦄", "x12": "🔥", "x13": "🏚️"};
+const ops=[["vi","Visto"],["no","No visto"],["an","Pre"]];
+const KEY="maraton-spidey";
+let estado={},filtro="todas",armado=false;
+try{estado=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const $=id=>document.getElementById(id);
+const guardar=()=>{try{localStorage.setItem(KEY,JSON.stringify(estado))}catch(e){}};
+$("lista").innerHTML=sagas.map(([n,ps])=>`<section><h2>${n} <small data-n></small></h2><div class="grid">${ps.map(([id,t,a])=>`<article class="peli" data-id="${id}"><label class="poster"><span aria-hidden="true">${iconos[id]}</span><img alt="Póster de ${t}" hidden><input type="file" accept="image/*" aria-label="Cargar póster de ${t}"></label><div><h3>${t}</h3><small>${a}</small></div><div class="ops" role="group" aria-label="${t}">${ops.map(([v,l])=>`<button data-v="${v}">${l}</button>`).join("")}</div></article>`).join("")}</div></section>`).join("");
+$("filtros").innerHTML=[["todas","Todas"],...ops,["sin","Sin marcar"]].map(([v,l])=>`<button data-f="${v}">${l}</button>`).join("");
+function pintar(){
+ const c={vi:0,no:0,an:0},cards=document.querySelectorAll(".peli");
+ cards.forEach(p=>{const e=estado[p.dataset.id]||"sin";if(e in c)c[e]++;p.dataset.e=e;
+  p.hidden=(filtro!=="todas"&&filtro!==e)||!p.querySelector("h3").textContent.toLowerCase().includes($("buscar").value.trim().toLowerCase());p.style.display=p.hidden?"none":"";
+  p.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===e))});
+ document.querySelectorAll("section").forEach(s=>{s.hidden=!s.querySelector(".peli:not([hidden])");s.querySelector("[data-n]").textContent=`· ${s.querySelectorAll(".peli[data-e=vi]").length}/${s.querySelectorAll(".peli").length} vistos`});
+ document.querySelectorAll("[data-f]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===filtro));
+ for(const k in c)$("b-"+k).style.width=c[k]/cards.length*100+"%";
+ $("resumen").textContent=`Visto: ${c.vi} · Pre: ${c.an} · No visto: ${c.no} · Sin marcar: ${cards.length-c.vi-c.an-c.no}`;
+}
+document.addEventListener("click",ev=>{
+ const b=ev.target.closest("button");if(!b)return;
+ if(!b.closest(".peli")&&!b.dataset.f&&b.id!=="borrar")return;
+ if(b.id==="borrar"){
+  if(!armado){armado=true;b.textContent="Tocá otra vez para confirmar";return}
+  const antes=Object.keys(estado);estado={};guardar();antes.forEach(id=>subir(id,null));
+ }else if(b.dataset.f){filtro=b.dataset.f}
+ else{const id=b.closest(".peli").dataset.id;if(estado[id]===b.dataset.v)delete estado[id];else estado[id]=b.dataset.v;guardar();subir(id,estado[id]?{e:estado[id]}:null)}
+ armado=false;$("borrar").textContent="Borrar todas las marcas";pintar();
+});
+$("buscar").addEventListener("input",pintar);
+pintar();
+const PK=id=>KEY+"-poster-"+id;
+function mostrar(card,src){const i=card.querySelector(".poster img");i.src=src;i.hidden=false;card.querySelector(".poster span").textContent=""}
+const posters={};
+document.querySelectorAll(".peli").forEach(c=>{try{const s=localStorage.getItem(PK(c.dataset.id));if(s){posters[c.dataset.id]=s;mostrar(c,s)}}catch(e){}});
+document.addEventListener("change",ev=>{
+ const input=ev.target,f=input.files&&input.files[0];if(!f)return;
+ const card=input.closest(".peli"),url=URL.createObjectURL(f),img=new Image();
+ img.onload=()=>{
+  const k=Math.min(1,180/img.width),cv=document.createElement("canvas");
+  cv.width=img.width*k;cv.height=img.height*k;
+  cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+  const data=cv.toDataURL("image/jpeg",.75);
+  posters[card.dataset.id]=data;subir("p-"+card.dataset.id,{src:data});
+  URL.revokeObjectURL(url);mostrar(card,data);
+  try{localStorage.setItem(PK(card.dataset.id),data)}catch(e){$("resumen").textContent="La imagen se ve ahora, pero no se pudo guardar en este navegador."}
+ };
+ img.onerror=()=>{URL.revokeObjectURL(url);$("resumen").textContent="No se pudo abrir ese archivo. Probá con un JPG o PNG."};
+ img.src=url;input.value="";
+});
+// Pósters automáticos desde TMDB. La clave queda solo en este navegador, nunca en el código.
+const CLAVE=KEY+"-tmdb",CACHE=KEY+"-tmdb-posters";
+const NOMBRES={x2:"X2",m33:"Thunderbolts",s3:"Daredevil"};
+let cache={};
+try{cache=JSON.parse(localStorage.getItem(CACHE))||{}}catch(e){}
+const leer=()=>{try{return localStorage.getItem(CLAVE)||""}catch(e){return ""}};
+const aviso=t=>$("tmdb-estado").textContent=t;
+const normal=t=>(t||"").toLowerCase().replace(/^marvel's /,"").replace(/[^a-z0-9]/g,"");
+async function buscarPoster(id,titulo,anio,serie,clave){
+ const nombre=NOMBRES[id]||titulo.replace(" (serie)","");
+ const q=new URLSearchParams({query:nombre,language:"es-MX"});
+ q.set(serie?"first_air_date_year":"primary_release_year",anio);
+ const opciones={};
+ if(clave.startsWith("eyJ"))opciones.headers={Authorization:"Bearer "+clave};else q.set("api_key",clave);
+ const r=await fetch(`https://api.themoviedb.org/3/search/${serie?"tv":"movie"}?${q}`,opciones);
+ if(!r.ok)throw Object.assign(new Error("TMDB"),{status:r.status});
+ const lista=(await r.json()).results||[];
+ const igual=lista.find(x=>[x.original_title,x.original_name,x.title,x.name].some(n=>normal(n)===normal(nombre))&&x.poster_path);
+ const elegido=igual||lista.find(x=>x.poster_path);
+ return elegido?elegido.poster_path:null;
+}
+function ponerTMDB(card,ruta){
+ if(ruta&&!posters[card.dataset.id])mostrar(card,"https://image.tmdb.org/t/p/w154"+ruta);
+}
+async function cargarPosters(){
+ const cards=[...document.querySelectorAll(".peli")];
+ cards.forEach(c=>ponerTMDB(c,cache[c.dataset.id]));
+ const clave=leer();
+ $("tmdb-form").hidden=!!clave;$("tmdb-cambiar").hidden=!clave;
+ if(!clave){aviso("Pegá tu clave de TMDB para cargar los pósters.");return}
+ const pendientes=cards.filter(c=>!cache[c.dataset.id]&&!posters[c.dataset.id]);
+ let sin=0,corte=null;
+ aviso(pendientes.length?"Cargando pósters...":"");
+ const trabajar=async()=>{
+  while(pendientes.length&&!corte){
+   const c=pendientes.shift(),id=c.dataset.id;
+   const detalle=c.querySelector("small").textContent;
+   const anio=(detalle.match(/20\d\d/)||[""])[0];
+   try{
+    const ruta=await buscarPoster(id,c.querySelector("h3").textContent,anio,detalle.includes("Serie"),clave);
+    if(ruta){cache[id]=ruta;ponerTMDB(c,ruta)}else sin++;
+   }catch(e){corte=e}
+  }
+ };
+ await Promise.all([1,2,3,4].map(trabajar));
+ try{localStorage.setItem(CACHE,JSON.stringify(cache))}catch(e){}
+ if(corte){
+  $("tmdb-form").hidden=false;
+  aviso(corte.status===401?"TMDB rechazó la clave. Revisala y volvé a pegarla.":"No se pudo conectar con TMDB. Recargá la página para reintentar.");
+ }else aviso(sin?`No se encontró póster para ${sin} título(s).`:"");
+}
+$("tmdb-form").addEventListener("submit",ev=>{
+ ev.preventDefault();
+ const v=$("tmdb-clave").value.trim();if(!v)return;
+ try{localStorage.setItem(CLAVE,v)}catch(e){}
+ $("tmdb-clave").value="";cargarPosters();
+});
+$("tmdb-cambiar").addEventListener("click",()=>{$("tmdb-form").hidden=false});
+function subir(){}
+cargarPosters();
+</script>
+</body>
+</html>
