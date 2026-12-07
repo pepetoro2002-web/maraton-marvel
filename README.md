@@ -25,3 +25,4 @@ TMDB pide mostrar su logo. Descargalo desde su página oficial de logos y atribu
 
 - Las marcas se guardan en cada navegador: no se sincronizan entre dispositivos y no se traen desde la versión de Claude.
 - Si algún póster sale equivocado, tocalo y cargá tu propia imagen.
+-
